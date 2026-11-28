@@ -6,6 +6,8 @@ Zapping ("¿Qué veo hoy?") is a personal Next.js 15 (App Router) landing page t
 
 Deeper docs: `docs/ARQUITECTURA.md` (architecture, data model, integrations, security) and `docs/ITERACIONES.md` (roadmap).
 
+**Rule: keep `docs/ARQUITECTURA.md` in sync.** Any structural change must update it in the same change. That covers adding, removing or moving folders and modules; schema tables, columns or enums; integrations and providers; sync jobs; routes; backoffice sections; env vars; and security mechanisms. Update every affected section: the diagram, folder tree, data model table, integrations table and product rules. Write it in Spanish, like the rest of the doc.
+
 ## Commands
 
 ```bash
@@ -38,13 +40,13 @@ Env vars are validated with zod in `src/lib/env.ts` (server-only); see `.env.exa
 3. **Feed** (`src/lib/feed/build.ts`) reads only from the DB, builds landing sections and applies ranking (live first, followed entities up, recommendations weighted by user preferences; excluded genres never shown; recommendations only from platforms with active subscriptions). Consumed by the server component `src/app/page.tsx` and `/api/feed`; the client `components/landing/Landing.tsx` handles filters, clock and 2-minute refresh.
 
 Extension points:
-- New sports provider: implement `SportsProvider` (`integrations/sports/types.ts`) and register it in `integrations/sports/index.ts`.
+- Sports provider: none is registered right now. With no provider the sports job returns `DEMO` sample data or `DISABLED`, never an error. To add one, implement `SportsProvider` (`integrations/sports/types.ts`) and add it to the `providers` array in `integrations/sports/index.ts`.
 - Real TV source: implement the `TvScheduleProvider` contract in `integrations/tv/manual.ts`.
 - JustWatch: `parseOffers()` in `integrations/justwatch.ts` is the single point to validate against the partner API schema.
 
-**Data model** (`src/db/schema.ts`, Drizzle ORM on PostgreSQL): all timestamps are UTC `timestamptz`; every externally sourced row carries a `source` (`DEMO`, `MANUAL`, `YOUTUBE`, `YOUTUBE_RSS`, `TMDB`, `JUSTWATCH`, `THESPORTSDB`). The schema is multi-user, but the MVP builds everything for the first admin via `src/lib/owner.ts` (`getOwner()`).
+**Data model** (`src/db/schema.ts`, Drizzle ORM on PostgreSQL): all timestamps are UTC `timestamptz`; every externally sourced row carries a `source` (`DEMO`, `MANUAL`, `YOUTUBE`, `YOUTUBE_RSS`, `TMDB`, `JUSTWATCH`). The schema is multi-user, but the MVP builds everything for the first admin via `src/lib/owner.ts` (`getOwner()`).
 
-**Time:** use `src/lib/time.ts` helpers (`dateKey`, `dayRange`, …) for Argentina-timezone logic; don't rely on the server's local timezone. The Argentine day spans two UTC dates (e.g. TheSportsDB fetches three dates).
+**Time:** use `src/lib/time.ts` helpers (`dateKey`, `dayRange`, …) for Argentina-timezone logic; don't rely on the server's local timezone. The Argentine day spans two UTC dates (the sports job requests three dates from its provider).
 
 **Backoffice:** server components + server actions in `src/app/admin/actions.ts`. Every action calls `requireAdmin()` (in addition to `src/middleware.ts` protection), validates input with zod, and reports results by redirecting with `?ok=` / `?error=`. Auth is email + bcrypt password with an HS256 JWT in an httpOnly cookie (`src/lib/auth.ts`, `src/lib/session-token.ts`).
 

@@ -16,7 +16,6 @@ const ENV_VARS: { name: string; configured: (c: ReturnType<typeof integrationCon
   { name: "YOUTUBE_API_KEY", configured: (c) => c.youtube, help: "Google Cloud Console → YouTube Data API v3 → Credenciales. Sin clave se usa el RSS público (sin lives)." },
   { name: "TMDB_READ_ACCESS_TOKEN o TMDB_API_KEY", configured: (c) => c.tmdb, help: "themoviedb.org → Configuración → API. Catálogo, imágenes, series y disponibilidad básica." },
   { name: "JUSTWATCH_PARTNER_TOKEN", configured: (c) => c.justwatch, help: "Opcional. Requiere acuerdo de partner con JustWatch. Agrega deep links por plataforma." },
-  { name: "THESPORTSDB_API_KEY", configured: (c) => c.sportsHasOwnKey, help: "Opcional. Sin clave se usa la clave pública de prueba (limitada)." },
   { name: "CRON_SECRET", configured: () => Boolean(env().CRON_SECRET), help: "Protege /api/cron/sync para las tareas programadas." },
 ];
 

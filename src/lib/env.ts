@@ -32,9 +32,6 @@ const schema = z.object({
 
   JUSTWATCH_PARTNER_TOKEN: z.string().optional(),
   JUSTWATCH_LOCALE: z.string().default("es_AR"),
-
-  THESPORTSDB_API_KEY: z.string().optional(),
-  SPORTS_PROVIDER: z.enum(["thesportsdb", "none"]).default("thesportsdb"),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -64,9 +61,6 @@ export function integrationConfig() {
     youtube: Boolean(e.YOUTUBE_API_KEY),
     tmdb: Boolean(e.TMDB_READ_ACCESS_TOKEN || e.TMDB_API_KEY),
     justwatch: Boolean(e.JUSTWATCH_PARTNER_TOKEN),
-    // TheSportsDB tiene una clave pública de prueba ("123"); con clave propia se habilitan más datos.
-    sports: e.SPORTS_PROVIDER !== "none",
-    sportsHasOwnKey: Boolean(e.THESPORTSDB_API_KEY),
     tv: true, // la grilla manual siempre está disponible
   };
 }

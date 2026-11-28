@@ -1,19 +1,16 @@
 import "server-only";
-import { env } from "@/lib/env";
 import type { SportsProvider } from "./types";
-import { theSportsDb } from "./thesportsdb";
 
 /**
- * Registro de proveedores deportivos. Para sumar otro (API-Football,
- * football-data.org, Sportradar…), implementar `SportsProvider` y registrarlo acá.
+ * Registro de proveedores deportivos. Por ahora no hay ninguno: el job de
+ * deportes muestra datos de ejemplo (DEMO_MODE) o queda desactivado.
+ * Para sumar uno (API-Football, football-data.org, Sportradar…),
+ * implementar `SportsProvider` y registrarlo acá.
  */
-const providers: Record<string, SportsProvider> = {
-  thesportsdb: theSportsDb,
-};
+const providers: SportsProvider[] = [];
 
 export function activeSportsProvider(): SportsProvider | null {
-  const id = env().SPORTS_PROVIDER;
-  return id === "none" ? null : (providers[id] ?? null);
+  return providers[0] ?? null;
 }
 
 export type { SportsProvider, NormalizedSportEvent } from "./types";

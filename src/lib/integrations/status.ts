@@ -7,7 +7,7 @@ export const SOURCES = ["sports", "youtube", "tmdb", "availability", "tv"] as co
 export type SourceId = (typeof SOURCES)[number];
 
 export const SOURCE_LABELS: Record<SourceId, string> = {
-  sports: "Deportes (TheSportsDB)",
+  sports: "Deportes",
   youtube: "YouTube Data API",
   tmdb: "TMDB (catálogo y series)",
   availability: "Disponibilidad (TMDB / JustWatch)",
@@ -19,7 +19,7 @@ export async function recordRun(
   result: { health: IntegrationHealth; items: number; error?: string | null; durationMs: number },
 ) {
   const now = new Date();
-  const ok = result.health === "OK" || result.health === "DEMO";
+  const ok = result.health === "OK" || result.health === "DEMO" || result.health === "DISABLED";
   await db
     .insert(integrationStatus)
     .values({

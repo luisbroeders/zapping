@@ -1,8 +1,8 @@
-import type { SportEventStatus } from "@/db/schema";
+import type { DataSource, SportEventStatus } from "@/db/schema";
 
 /** Evento deportivo normalizado, independiente del proveedor. */
 export interface NormalizedSportEvent {
-  source: "THESPORTSDB" | "DEMO" | "MANUAL";
+  source: DataSource;
   externalId: string;
   sportSlug: string;
   competition: string;

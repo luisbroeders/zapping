@@ -52,7 +52,7 @@ async function main() {
   for (const f of DEFAULT_FOLLOWS) {
     await db
       .insert(followedSports)
-      .values({ userId: user.id, sportId: sp[f.sport], type: f.type, name: f.name, externalProvider: "THESPORTSDB", preferredPlatformId: plat[f.platform] ?? null, reminderMinutes: 15 })
+      .values({ userId: user.id, sportId: sp[f.sport], type: f.type, name: f.name, preferredPlatformId: plat[f.platform] ?? null, reminderMinutes: 15 })
       .onConflictDoNothing();
   }
   console.log(`✔ ${SPORTS.length} deportes, ${DEFAULT_FOLLOWS.length} seguimientos`);

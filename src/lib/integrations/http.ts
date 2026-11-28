@@ -21,8 +21,6 @@ export function redactUrl(url: string) {
   try {
     const u = new URL(url);
     for (const p of SECRET_PARAMS) if (u.searchParams.has(p)) u.searchParams.set(p, "***");
-    // TheSportsDB pone la clave en el path: /api/v1/json/{key}/...
-    u.pathname = u.pathname.replace(/(\/api\/v1\/json\/)[^/]+/, "$1***");
     return u.toString();
   } catch {
     return "<url inválida>";

@@ -8,6 +8,13 @@
       "when": 1795218302179,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795874453917,
+      "tag": "0001_remove_sports_provider",
+      "breakpoints": true
     }
   ]
 }

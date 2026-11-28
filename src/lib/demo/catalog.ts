@@ -23,7 +23,7 @@ export const PLATFORMS = [
 
 export const DEFAULT_SUBSCRIPTIONS = ["netflix", "disney-plus", "prime-video", "hbo-max", "youtube", "espn"];
 
-/** `externalName` = nombre del deporte en TheSportsDB. */
+/** `externalName` = nombre del deporte en el proveedor de datos deportivos. */
 export const SPORTS = [
   { slug: "futbol", name: "Fútbol", externalName: "Soccer", icon: "⚽", sortOrder: 10 },
   { slug: "tenis", name: "Tenis", externalName: "Tennis", icon: "🎾", sortOrder: 20 },
@@ -35,10 +35,8 @@ export const SPORTS = [
 export const DEFAULT_FOLLOWED_SPORTS = ["futbol", "tenis", "basquet", "automovilismo"];
 
 /**
- * Seguimientos iniciales. El matcheo con TheSportsDB se hace por nombre
- * (strLeague / strHomeTeam / strAwayTeam, sin distinguir mayúsculas) y, si se
- * carga, por ID externo (idLeague / idTeam). Verificá los IDs con
- * search_all_leagues.php o lookupleague.php antes de depender de ellos.
+ * Seguimientos iniciales. Un proveedor deportivo los matchea por nombre (sin
+ * distinguir mayúsculas) y, si se carga, por ID externo.
  */
 export const DEFAULT_FOLLOWS = [
   { sport: "futbol", type: "COMPETITION", name: "Argentinian Primera Division", platform: "espn" },

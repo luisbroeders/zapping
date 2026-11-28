@@ -1,4 +1,4 @@
-CREATE TYPE "public"."data_source" AS ENUM('DEMO', 'MANUAL', 'YOUTUBE', 'YOUTUBE_RSS', 'TMDB', 'JUSTWATCH', 'THESPORTSDB');--> statement-breakpoint
+CREATE TYPE "public"."data_source" AS ENUM('DEMO', 'MANUAL', 'YOUTUBE', 'YOUTUBE_RSS', 'TMDB', 'JUSTWATCH');--> statement-breakpoint
 CREATE TYPE "public"."follow_type" AS ENUM('COMPETITION', 'TEAM', 'PLAYER');--> statement-breakpoint
 CREATE TYPE "public"."integration_health" AS ENUM('OK', 'ERROR', 'DEMO', 'DISABLED', 'NEVER_RUN');--> statement-breakpoint
 CREATE TYPE "public"."interest_type" AS ENUM('ACTOR', 'DIRECTOR', 'FRANCHISE', 'TOPIC');--> statement-breakpoint

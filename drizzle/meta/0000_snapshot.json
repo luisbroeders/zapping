@@ -2243,8 +2243,7 @@
         "YOUTUBE",
         "YOUTUBE_RSS",
         "TMDB",
-        "JUSTWATCH",
-        "THESPORTSDB"
+        "JUSTWATCH"
       ]
     },
     "public.follow_type": {

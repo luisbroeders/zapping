@@ -353,10 +353,6 @@ export function Landing({ feed, isAdmin }: { feed: Feed; isAdmin: boolean }) {
           <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" className="underline">
             JustWatch
           </a>
-          . Datos deportivos de{" "}
-          <a href="https://www.thesportsdb.com" target="_blank" rel="noopener noreferrer" className="underline">
-            TheSportsDB
-          </a>
           . Videos vía YouTube API Services. Región de catálogo: {feed.region}.
         </p>
       </footer>

@@ -228,7 +228,7 @@ export async function addFollowAction(fd: FormData) {
   );
   await db
     .insert(followedSports)
-    .values({ userId: s.sub, ...data, externalProvider: data.externalId ? "THESPORTSDB" : null })
+    .values({ userId: s.sub, ...data, externalProvider: null })
     .onConflictDoNothing();
   back("/admin/deportes", `Ahora seguís "${data.name}". Actualizá Deportes para traer sus eventos.`);
 }

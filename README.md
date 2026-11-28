@@ -8,7 +8,7 @@ Landing personal que junta en una sola pantalla lo que tenés para ver **hoy**: 
 
 - **Landing** mobile-first con modo claro/oscuro: línea de tiempo de hoy, "En vivo ahora", próximos eventos, nuevos episodios, últimos videos, novedades en tus plataformas, recomendaciones y grilla de TV ahora/después. Filtros por tipo, plataforma, género, deporte, canal, estado y día (hoy/mañana), buscador y "Ver más" por sección.
 - **Backoffice** con login: plataformas y suscripciones, país del catálogo, gustos (géneros, idiomas, intereses, prioridades), deportes y seguimientos, canales de YouTube (orden, filtros), series que seguís, canales de TV con carga de grilla en CSV/JSON, y estado de integraciones con refresco manual.
-- **Integraciones modulares** con caché en PostgreSQL y *stale-if-error*: YouTube Data API v3 (con alternativa RSS sin clave), TMDB, JustWatch Partner API (opcional), TheSportsDB y grilla manual de TV.
+- **Integraciones modulares** con caché en PostgreSQL y *stale-if-error*: YouTube Data API v3 (con alternativa RSS sin clave), TMDB, JustWatch Partner API (opcional) y grilla manual de TV. Deportes no tiene proveedor conectado por ahora: con `DEMO_MODE` muestra eventos de ejemplo.
 - **Datos de ejemplo** marcados como "Ejemplo" mientras una integración no está configurada.
 
 ## Levantarlo en local
@@ -53,7 +53,6 @@ Para que los datos se actualicen solos en local, en otra terminal: `npm run work
 | `TMDB_READ_ACCESS_TOKEN` o `TMDB_API_KEY` | No | Catálogo, imágenes, series y disponibilidad |
 | `TMDB_LANGUAGE` | No | Default `es-AR` |
 | `JUSTWATCH_PARTNER_TOKEN`, `JUSTWATCH_LOCALE` | No | Deep links por plataforma (requiere acuerdo de partner) |
-| `SPORTS_PROVIDER`, `THESPORTSDB_API_KEY` | No | Sin clave se usa la clave pública de prueba |
 
 Todas se leen solo en el servidor (`src/lib/env.ts`); ninguna se expone al navegador.
 
@@ -83,4 +82,4 @@ Todas se leen solo en el servidor (`src/lib/env.ts`); ninguna se expone al naveg
 
 ## Atribuciones
 
-Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. La disponibilidad proviene de JustWatch (directamente o vía TMDB). Datos deportivos de TheSportsDB. Videos vía YouTube API Services; su uso está sujeto a los Términos de servicio de YouTube API.
+Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. La disponibilidad proviene de JustWatch (directamente o vía TMDB). Videos vía YouTube API Services; su uso está sujeto a los Términos de servicio de YouTube API.

@@ -30,8 +30,8 @@ export default async function DeportesPage({ searchParams }: { searchParams: SP 
   return (
     <>
       <PageHeader title="Deportes">
-        Solo se muestran eventos de las ligas, equipos y jugadores que seguís. Los nombres tienen que coincidir con los de TheSportsDB (por ejemplo,
-        &quot;Argentinian Primera Division&quot;); si cargás el ID externo, se usa ese.
+        Solo se muestran eventos de las ligas, equipos y jugadores que seguís. Por ahora no hay un proveedor de datos deportivos conectado:
+        con el modo de ejemplo activo se muestran eventos ficticios.
       </PageHeader>
       <Flash searchParams={searchParams} />
 
@@ -113,8 +113,8 @@ export default async function DeportesPage({ searchParams }: { searchParams: SP 
           <input name="name" required className="field" placeholder="Copa Libertadores, San Lorenzo…" />
         </label>
         <label>
-          <span className="label">ID en TheSportsDB (opcional)</span>
-          <input name="externalId" className="field" placeholder="idLeague o idTeam" />
+          <span className="label">ID externo (opcional)</span>
+          <input name="externalId" className="field" placeholder="ID de la liga o del equipo en el proveedor" />
         </label>
         <label>
           <span className="label">Dónde lo miro</span>

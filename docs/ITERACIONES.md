@@ -5,9 +5,9 @@ Cada iteración es entregable por separado. El modelo de datos ya contempla la m
 ## Iteración 1 — Datos reales y operación (1–2 semanas)
 - Cargar claves de YouTube y TMDB; mapear tus canales y series reales.
 - Validar el parser de JustWatch contra la referencia OpenAPI si se consigue el token de partner.
-- Verificar nombres e IDs de ligas en TheSportsDB (`search_all_leagues.php`) o sumar un proveedor con cobertura argentina más fuerte (API-Football) y livescores reales.
+- Sumar un proveedor deportivo (hoy no hay ninguno conectado), idealmente con buena cobertura argentina (p. ej. API-Football) y livescores reales.
 - Tabla de "canales de transmisión por competencia" para resolver dónde se ve cada partido en Argentina cuando la fuente no lo informa.
-- Tests: unitarios de `time.ts`, parsers (TV, TheSportsDB, JustWatch) y ranking; e2e con Playwright de landing y backoffice.
+- Tests: unitarios de `time.ts`, parsers (TV, JustWatch) y ranking; e2e con Playwright de landing y backoffice.
 
 ## Iteración 2 — Alertas y notificaciones
 - Recordatorios previos al inicio de eventos usando `reminder_minutes` (Web Push con service worker; alternativa por Telegram o email).

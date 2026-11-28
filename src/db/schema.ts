@@ -5,7 +5,7 @@
  * - Todas las fechas se guardan en UTC (timestamptz). La conversión a
  *   America/Argentina/Buenos_Aires se hace en la capa de presentación.
  * - Cada dato externo guarda su `source` para saber de dónde vino
- *   (DEMO, MANUAL, YOUTUBE, TMDB, JUSTWATCH, THESPORTSDB…).
+ *   (DEMO, MANUAL, YOUTUBE, TMDB, JUSTWATCH…).
  * - Los géneros se guardan como claves normalizadas (ver src/lib/genres.ts).
  */
 import { relations, sql } from "drizzle-orm";
@@ -47,7 +47,6 @@ export const dataSourceEnum = pgEnum("data_source", [
   "YOUTUBE_RSS",
   "TMDB",
   "JUSTWATCH",
-  "THESPORTSDB",
 ]);
 export const titleTypeEnum = pgEnum("title_type", ["MOVIE", "SERIES"]);
 export const sportEventStatusEnum = pgEnum("sport_event_status", [
@@ -167,7 +166,7 @@ export const sports = pgTable("sports", {
   id: id(),
   slug: text("slug").notNull().unique(), // futbol, tenis, basquet, automovilismo
   name: text("name").notNull(),
-  /** Nombre del deporte en TheSportsDB (parámetro `s` de eventsday.php). */
+  /** Nombre del deporte en el proveedor de datos deportivos. */
   externalName: text("external_name"),
   icon: text("icon"),
   sortOrder: integer("sort_order").notNull().default(100),
@@ -200,7 +199,7 @@ export const followedSports = pgTable(
     type: followTypeEnum("type").notNull(),
     name: text("name").notNull(),
     externalProvider: dataSourceEnum("external_provider"),
-    /** p. ej. idLeague / idTeam de TheSportsDB */
+    /** ID de la liga, equipo o jugador en el proveedor de datos deportivos. */
     externalId: text("external_id"),
     preferredPlatformId: text("preferred_platform_id").references(() => platforms.id, {
       onDelete: "set null",

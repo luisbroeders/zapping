@@ -13,7 +13,7 @@
                  │   (solo lee la base)             │                                   │
                  │                                  ▼                                   │
                  │                     lib/integrations/*  ──▶ YouTube · TMDB ·         │
-                 │                     lib/cache.ts (TTL +     JustWatch · TheSportsDB  │
+                 │                     lib/cache.ts (TTL +     JustWatch                │
                  │                     stale-if-error)                                  │
                  └──────────────────────────────┬──────────────────────────────────────┘
                                                 ▼
@@ -72,7 +72,7 @@ zapping/
 │   │   └── integrations/
 │   │       ├── http.ts          fetch con timeout, clasificación de errores y URLs sin credenciales
 │   │       ├── youtube.ts, tmdb.ts, justwatch.ts
-│   │       ├── sports/          types.ts (contrato), thesportsdb.ts, index.ts (registro)
+│   │       ├── sports/          types.ts (contrato), index.ts (registro, hoy vacío)
 │   │       ├── tv/manual.ts     Parser CSV/JSON + contrato para una fuente real
 │   │       └── status.ts        Estado y log de cada integración
 │   └── middleware.ts            Protege /admin (y la landing si se configura)
@@ -81,7 +81,7 @@ zapping/
 
 ## 3. Modelo de datos
 
-Definido en `src/db/schema.ts`. Todas las fechas en UTC (`timestamptz`); cada dato externo guarda su `source` (`DEMO`, `MANUAL`, `YOUTUBE`, `YOUTUBE_RSS`, `TMDB`, `JUSTWATCH`, `THESPORTSDB`).
+Definido en `src/db/schema.ts`. Todas las fechas en UTC (`timestamptz`); cada dato externo guarda su `source` (`DEMO`, `MANUAL`, `YOUTUBE`, `YOUTUBE_RSS`, `TMDB`, `JUSTWATCH`).
 
 | Entidad | Tabla | Campos clave |
 |---|---|---|
@@ -165,7 +165,7 @@ Todas comparten `integrations/http.ts` (timeout, errores tipados AUTH/RATE_LIMIT
 | YouTube Data API v3 | `channels.list` (id/forHandle), `playlistItems.list` (uploads), `videos.list` (snippet, contentDetails, liveStreamingDetails); `search.list?eventType=live` opcional | 10 min | ~3 unidades por canal por corrida. Sin clave: `youtube.com/feeds/videos.xml?channel_id=` |
 | TMDB v3 | `/trending/all/day`, `/discover/{movie,tv}` con `watch_region` y `with_watch_providers`, `/tv/{id}`, `/{type}/{id}/watch/providers`, `/watch/providers/{type}`, `/search/multi` | 1–12 h | Los IDs de proveedor de TMDB se mapean solos por nombre, sin hardcodear |
 | JustWatch Partner | `/contentpartner/v2/content/offers/object_type/{movie\|show}/id_type/tmdb/id/{id}/locale/{es_AR}?token=` | 12 h | Requiere token de partner. El esquema de respuesta está en la referencia OpenAPI del portal: `parseOffers()` es el único punto a validar antes de activarla; si no reconoce la forma, devuelve vacío y no rompe nada |
-| TheSportsDB v1 | `eventsday.php?d=AAAA-MM-DD&s={deporte}` | 5 min | Clave pública "123" limitada; los livescores en tiempo real son de la v2 premium. El día argentino cruza dos fechas UTC, por eso se piden tres fechas |
+| Deportes | — | — | Sin proveedor conectado por ahora. El job devuelve datos de ejemplo con `DEMO_MODE` o queda desactivado, sin marcar error. Un día argentino cruza dos fechas UTC: el job pide tres fechas al proveedor |
 | TV | Grilla manual CSV/JSON | — | `TvScheduleProvider` deja preparado el reemplazo por una fuente real (p. ej. XMLTV) |
 
 Para sumar un proveedor deportivo (API-Football, Sportradar…), implementar `SportsProvider` en `integrations/sports/` y registrarlo en `index.ts`.
@@ -188,6 +188,6 @@ Para sumar un proveedor deportivo (API-Football, Sportradar…), implementar `Sp
 
 - No se reproduce contenido: solo enlaces oficiales en pestaña nueva.
 - Sin enlaces piratas: los enlaces vienen de la configuración de plataformas y canales o de fuentes oficiales.
-- Atribuciones de TMDB, JustWatch, TheSportsDB y YouTube en el footer.
+- Atribuciones de TMDB, JustWatch y YouTube en el footer.
 - Región inicial Argentina, editable desde Plataformas.
 - Interfaz en español rioplatense.
