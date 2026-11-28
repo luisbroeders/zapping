@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Paleta "noche de zapping": azul de pantalla apagada, ámbar del indicador de hora y rojo de señal en vivo. */
+:root {
+  --bg: #f3f4f9;
+  --surface: #ffffff;
+  --surface-2: #e8eaf3;
+  --ink: #161a33;
+  --muted: #565d7e;
+  --line: #d5d9e8;
+  --accent: #b86e00;
+  --accent-ink: #ffffff;
+  --live: #d81f45;
+  --cool: #3756d4;
+  color-scheme: light;
+}
+.dark {
+  --bg: #11152a;
+  --surface: #191e37;
+  --surface-2: #232a4a;
+  --ink: #eceef8;
+  --muted: #9aa1c3;
+  --line: #2b3355;
+  --accent: #ffb547;
+  --accent-ink: #1b1400;
+  --live: #ff4d6a;
+  --cool: #8ea7ff;
+  color-scheme: dark;
+}
+
+html { background: var(--bg); color: var(--ink); }
+body { font-feature-settings: "ss01", "tnum" 0; -webkit-font-smoothing: antialiased; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+.scroll-rail { scrollbar-width: thin; scroll-snap-type: x proximity; scroll-padding-inline: 1rem; }
+.scroll-rail > * { scroll-snap-align: start; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Formularios del backoffice */
+@layer components {
+  .field { @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted; }
+  .label { @apply mb-1 block text-sm font-medium text-ink; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors disabled:opacity-50; }
+  .btn-primary { @apply btn bg-accent text-accent-ink hover:brightness-110; }
+  .btn-ghost { @apply btn border border-line bg-surface text-ink hover:bg-surface-2; }
+  .btn-danger { @apply btn border border-line bg-surface text-live hover:bg-surface-2; }
+  .panel { @apply rounded-2xl border border-line bg-surface p-5; }
+}

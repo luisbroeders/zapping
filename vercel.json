@@ -1,0 +1,9 @@
+{
+  "crons": [
+    { "path": "/api/cron/sync?source=sports", "schedule": "*/10 * * * *" },
+    { "path": "/api/cron/sync?source=youtube", "schedule": "*/20 * * * *" },
+    { "path": "/api/cron/sync?source=tv", "schedule": "5 * * * *" },
+    { "path": "/api/cron/sync?source=tmdb", "schedule": "15 */6 * * *" },
+    { "path": "/api/cron/sync?source=availability", "schedule": "45 */12 * * *" }
+  ]
+}

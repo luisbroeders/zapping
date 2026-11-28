@@ -1,0 +1,46 @@
+{
+  "name": "zapping",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zapping · ¿Qué veo hoy? — landing personal que centraliza deportes, YouTube, series, películas y TV en vivo",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx --conditions=react-server scripts/seed.ts",
+    "sync": "tsx --conditions=react-server scripts/sync.ts",
+    "worker": "tsx --conditions=react-server scripts/worker.ts",
+    "create-admin": "tsx --conditions=react-server scripts/create-admin.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "bcryptjs": "3.0.3",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "jose": "6.2.18",
+    "next": "15.5.29",
+    "pg": "^8.23.1",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "server-only": "^0.0.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "19.1.12",
+    "@types/react-dom": "19.1.9",
+    "autoprefixer": "10.4.21",
+    "drizzle-kit": "^0.31.11",
+    "postcss": "8.5.6",
+    "tailwindcss": "3.4.19",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
