@@ -47,6 +47,7 @@ export const dataSourceEnum = pgEnum("data_source", [
   "YOUTUBE_RSS",
   "TMDB",
   "JUSTWATCH",
+  "OLE",
 ]);
 export const titleTypeEnum = pgEnum("title_type", ["MOVIE", "SERIES"]);
 export const sportEventStatusEnum = pgEnum("sport_event_status", [
@@ -235,6 +236,8 @@ export const sportEvents = pgTable(
     scoreAway: integer("score_away"),
     venue: text("venue"),
     broadcasters: text("broadcasters").array().notNull().default(sql`'{}'::text[]`),
+    /** Canales tal como los informa el proveedor (slug + nombre). La plataforma se resuelve al leer, con sport_channel_mappings. */
+    channels: jsonb("channels").$type<{ slug: string; name: string }[]>().notNull().default(sql`'[]'::jsonb`),
     platformId: text("platform_id").references(() => platforms.id, { onDelete: "set null" }),
     watchUrl: text("watch_url"),
     imageUrl: text("image_url"),
@@ -245,6 +248,24 @@ export const sportEvents = pgTable(
     uniqueIndex("sport_event_source_uq").on(t.source, t.externalId),
     index("sport_event_starts_idx").on(t.startsAt),
   ],
+);
+
+/**
+ * Mapeo canal del proveedor deportivo → plataforma (editable en el backoffice).
+ * La sync da de alta cada canal nuevo que detecta; sin plataforma, el canal se
+ * muestra solo con su nombre, sin botón "Ver en".
+ */
+export const sportChannelMappings = pgTable(
+  "sport_channel_mappings",
+  {
+    id: id(),
+    source: dataSourceEnum("source").notNull(),
+    channelSlug: text("channel_slug").notNull(),
+    channelName: text("channel_name").notNull(),
+    platformId: text("platform_id").references(() => platforms.id, { onDelete: "set null" }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("sport_channel_mapping_uq").on(t.source, t.channelSlug)],
 );
 
 // ───────────────────────── YouTube ─────────────────────────

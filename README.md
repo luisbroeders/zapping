@@ -8,7 +8,7 @@ Landing personal que junta en una sola pantalla lo que tenés para ver **hoy**: 
 
 - **Landing** mobile-first con modo claro/oscuro: línea de tiempo de hoy, "En vivo ahora", próximos eventos, nuevos episodios, últimos videos, novedades en tus plataformas, recomendaciones y grilla de TV ahora/después. Filtros por tipo, plataforma, género, deporte, canal, estado y día (hoy/mañana), buscador y "Ver más" por sección.
 - **Backoffice** con login: plataformas y suscripciones, país del catálogo, gustos (géneros, idiomas, intereses, prioridades), deportes y seguimientos, canales de YouTube (orden, filtros), series que seguís, canales de TV con carga de grilla en CSV/JSON, y estado de integraciones con refresco manual.
-- **Integraciones modulares** con caché en PostgreSQL y *stale-if-error*: YouTube Data API v3 (con alternativa RSS sin clave), TMDB, JustWatch Partner API (opcional) y grilla manual de TV. Deportes no tiene proveedor conectado por ahora: con `DEMO_MODE` muestra eventos de ejemplo.
+- **Integraciones modulares** con caché en PostgreSQL y *stale-if-error*: YouTube Data API v3 (con alternativa RSS sin clave), TMDB, JustWatch Partner API (opcional), agenda deportiva de Olé (sin clave, con canal de transmisión) y grilla manual de TV.
 - **Datos de ejemplo** marcados como "Ejemplo" mientras una integración no está configurada.
 
 ## Levantarlo en local
@@ -68,6 +68,7 @@ Todas se leen solo en el servidor (`src/lib/env.ts`); ninguna se expone al naveg
 | `npm run db:seed` | Datos iniciales + primera sincronización |
 | `npm run sync [-- fuente]` | Sincroniza `sports`, `youtube`, `tmdb`, `availability` o `tv` |
 | `npm run worker` | Tareas programadas para self-hosting |
+| `npm test` | Tests unitarios (`node:test` vía tsx), p. ej. el parser de la agenda de Olé |
 | `npm run create-admin -- email "clave"` | Crea o resetea un admin |
 
 ## Despliegue
@@ -82,4 +83,4 @@ Todas se leen solo en el servidor (`src/lib/env.ts`); ninguna se expone al naveg
 
 ## Atribuciones
 
-Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. La disponibilidad proviene de JustWatch (directamente o vía TMDB). Videos vía YouTube API Services; su uso está sujeto a los Términos de servicio de YouTube API.
+Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. La disponibilidad proviene de JustWatch (directamente o vía TMDB). Agenda deportiva de Olé. Videos vía YouTube API Services; su uso está sujeto a los Términos de servicio de YouTube API.

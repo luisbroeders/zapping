@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or } from "drizzle-orm";
 import { db } from "@/db";
 import {
   availabilities,
@@ -8,12 +8,14 @@ import {
   listItems,
   platforms,
   preferences,
+  sportChannelMappings,
   sportEvents,
   sports,
   subscriptions,
   titles,
   tvChannels,
   tvPrograms,
+  userSports,
   youtubeChannels,
   youtubeVideos,
 } from "@/db/schema";
@@ -23,6 +25,7 @@ import { genreLabel } from "@/lib/genres";
 import { platformSearchUrl, safeExternalUrl, youtubeVideoUrl } from "@/lib/links";
 import { dateKey, dayRange, formatDuration, formatTime, friendlyWhen, minutesBetween, timeAgo } from "@/lib/time";
 import { getStatuses, SOURCE_LABELS, SOURCES } from "@/lib/integrations/status";
+import { statusBySchedule } from "@/lib/integrations/sports/schedule";
 import type { Feed, FeedItem, FeedPlatform, FeedSection, TvRow } from "./types";
 
 type PlatformRow = typeof platforms.$inferSelect;
@@ -67,57 +70,95 @@ export async function buildFeed(opts: { day?: "hoy" | "manana"; now?: Date } = {
   const langs = new Set(pref?.languages ?? []);
 
   // ── Deportes ──
-  const sportRows = await db
-    .select({ e: sportEvents, s: sports })
-    .from(sportEvents)
-    .innerJoin(sports, eq(sportEvents.sportId, sports.id))
-    .where(
-      or(
-        eq(sportEvents.status, "LIVE"),
-        and(gte(sportEvents.startsAt, day === "hoy" ? new Date(dayStart.getTime()) : dayStart), lt(sportEvents.startsAt, dayEnd)),
-      ),
-    )
-    .orderBy(asc(sportEvents.startsAt));
-
+  // Se guardan todos los eventos del proveedor; acá se filtra por deportes seguidos
+  // y por plataformas con suscripción activa (resueltas con sport_channel_mappings).
+  const [sportRows, mySports, channelMaps] = await Promise.all([
+    db
+      .select({ e: sportEvents, s: sports })
+      .from(sportEvents)
+      .innerJoin(sports, eq(sportEvents.sportId, sports.id))
+      .where(
+        or(
+          eq(sportEvents.status, "LIVE"),
+          // En vivo por horario: empezó y todavía no llegó al fin estimado.
+          and(lte(sportEvents.startsAt, now), gt(sportEvents.endsAt, now)),
+          and(gte(sportEvents.startsAt, dayStart), lt(sportEvents.startsAt, dayEnd)),
+        ),
+      )
+      .orderBy(asc(sportEvents.startsAt)),
+    owner ? db.select({ sportId: userSports.sportId }).from(userSports).where(eq(userSports.userId, owner.id)) : [],
+    db.select().from(sportChannelMappings),
+  ]);
+  const followedSportIds = new Set(mySports.map((r) => r.sportId));
+  const platformByChannel = new Map(channelMaps.map((m) => [`${m.source}:${m.channelSlug}`, m.platformId]));
   const followedTeams = new Set(follows.filter((f) => f.type === "TEAM").map((f) => f.name.toLowerCase()));
 
-  const sportItems: FeedItem[] = sportRows
-    .filter(({ e }) => day === "hoy" || e.status !== "LIVE")
-    .map(({ e, s }) => {
+  const sportItems: FeedItem[] = [];
+  for (const { e, s } of sportRows) {
+    if (!followedSportIds.has(s.id)) continue;
+
+    // Plataformas y botones. Eventos con canales (proveedor real): un botón por plataforma
+    // con suscripción activa; los canales sin plataforma se muestran solo con el nombre.
+    // Eventos sin canales (ejemplo): plataforma fija del evento, como antes.
+    let buttonPlatforms: PlatformRow[] = [];
+    let channelNames: string[] = [];
+    if (e.channels.length) {
+      const mapped = e.channels.map((c) => {
+        const pid = platformByChannel.get(`${e.source}:${c.slug}`);
+        return { channel: c, platform: pid ? (platformById.get(pid) ?? null) : null };
+      });
+      const usable = mapped.filter((m) => m.platform && subscribed.has(m.platform.id));
+      // Tiene plataformas conocidas pero ninguna contratada: no se puede ver, se oculta.
+      if (mapped.some((m) => m.platform) && !usable.length) continue;
+      buttonPlatforms = [...new Map(usable.map((m) => [m.platform!.id, m.platform!])).values()].sort((a, b) => a.sortOrder - b.sortOrder);
+      channelNames = mapped.filter((m) => !usable.includes(m)).map((m) => m.channel.name);
+    } else {
       const p = e.platformId ? platformById.get(e.platformId) : null;
-      const mins = minutesBetween(now, e.startsAt);
-      const status: FeedItem["status"] =
-        e.status === "LIVE"
-          ? { code: "LIVE", label: "En vivo ahora", detail: e.statusDetail }
-          : e.status === "FINISHED"
-            ? { code: "FINISHED", label: "Finalizado" }
-            : e.status === "POSTPONED" || e.status === "CANCELLED"
-              ? { code: "POSTPONED", label: e.status === "POSTPONED" ? "Postergado" : "Suspendido" }
-              : mins > 0 && mins <= 60
-                ? { code: "SOON", label: `Empieza en ${mins} min` }
-                : { code: dateKey(e.startsAt, tz) === dateKey(now, tz) ? "TODAY" : "UPCOMING", label: friendlyWhen(e.startsAt, now, tz) };
-      const isFollowedTeam = [e.homeName, e.awayName].some((n) => n && followedTeams.has(n.toLowerCase()));
-      const showScore = e.status === "LIVE" || e.status === "FINISHED";
-      return {
-        id: `sport:${e.id}`,
-        kind: "sport",
-        title: e.homeName && e.awayName ? `${e.homeName} vs ${e.awayName}` : e.title,
-        subtitle: e.competition,
-        description: e.description ?? (e.venue ? `Estadio: ${e.venue}` : null),
-        imageUrl: e.imageUrl,
-        platform: toFP(p),
-        startsAt: e.startsAt.toISOString(),
-        status,
-        category: s.name,
-        sport: s.name,
-        meta: [formatTime(e.startsAt, tz) + " h", ...(e.venue ? [e.venue] : [])],
-        score: showScore && e.scoreHome !== null && e.scoreAway !== null ? `${e.scoreHome} – ${e.scoreAway}` : null,
-        cta: cta(p, e.watchUrl, "Ver transmisión"),
-        isDemo: e.source === "DEMO",
-        followed: isFollowedTeam,
-        rank: (e.status === "LIVE" ? 1000 : 0) + (isFollowedTeam ? 200 : 0) - Math.abs(mins) / 10,
-      } satisfies FeedItem;
-    });
+      if (p) buttonPlatforms = [p];
+    }
+    const p = buttonPlatforms[0] ?? null;
+    const ctas = buttonPlatforms.map((bp) => cta(bp, e.channels.length ? null : e.watchUrl)).filter((c): c is NonNullable<typeof c> => c !== null);
+
+    // Estado: los eventos con fin estimado se calculan por horario; el resto usa el estado guardado.
+    const st = e.endsAt && e.source !== "DEMO" ? statusBySchedule(e.startsAt, e.endsAt, now) : e.status;
+    if (day === "manana" && st === "LIVE") continue;
+    const mins = minutesBetween(now, e.startsAt);
+    const status: FeedItem["status"] =
+      st === "LIVE"
+        ? { code: "LIVE", label: "En vivo ahora", detail: e.statusDetail }
+        : st === "FINISHED"
+          ? { code: "FINISHED", label: "Finalizado" }
+          : st === "POSTPONED" || st === "CANCELLED"
+            ? { code: "POSTPONED", label: st === "POSTPONED" ? "Postergado" : "Suspendido" }
+            : mins > 0 && mins <= 60
+              ? { code: "SOON", label: `Empieza en ${mins} min` }
+              : { code: dateKey(e.startsAt, tz) === dateKey(now, tz) ? "TODAY" : "UPCOMING", label: friendlyWhen(e.startsAt, now, tz) };
+    const isFollowedTeam = [e.homeName, e.awayName].some((n) => n && followedTeams.has(n.toLowerCase()));
+    const showScore = st === "LIVE" || st === "FINISHED";
+    sportItems.push({
+      id: `sport:${e.id}`,
+      kind: "sport",
+      title: e.homeName && e.awayName ? `${e.homeName} vs ${e.awayName}` : e.title,
+      subtitle: e.competition,
+      description: e.description ?? (e.venue ? `Estadio: ${e.venue}` : null),
+      imageUrl: e.imageUrl,
+      platform: toFP(p),
+      platforms: buttonPlatforms.map((bp) => toFP(bp)!),
+      startsAt: e.startsAt.toISOString(),
+      endsAt: e.endsAt?.toISOString() ?? null,
+      status,
+      category: s.name,
+      sport: s.name,
+      meta: [formatTime(e.startsAt, tz) + " h", ...(e.venue ? [e.venue] : [])],
+      score: showScore && e.scoreHome !== null && e.scoreAway !== null ? `${e.scoreHome} – ${e.scoreAway}` : null,
+      cta: ctas[0] ?? null,
+      ctas,
+      channelNames,
+      isDemo: e.source === "DEMO",
+      followed: isFollowedTeam,
+      rank: (st === "LIVE" ? 1000 : 0) + (isFollowedTeam ? 200 : 0) - Math.abs(mins) / 10,
+    } satisfies FeedItem);
+  }
 
   // ── YouTube ──
   const ytRows = owner
@@ -422,7 +463,9 @@ export async function buildFeed(opts: { day?: "hoy" | "manana"; now?: Date } = {
     })),
     hasDemo: allItems.some((i) => i.isDemo) || tv.some((t) => t.isDemo),
     filters: {
-      platforms: uniq(allItems.map((i) => i.platform?.slug)).map((slug) => allItems.find((i) => i.platform?.slug === slug)!.platform!),
+      platforms: [
+        ...new Map(allItems.flatMap((i) => i.platforms ?? (i.platform ? [i.platform] : [])).map((fp) => [fp.slug, fp] as const)).values(),
+      ],
       genres: uniq(allItems.flatMap((i) => i.genres ?? [])).sort(),
       sports: uniq(sportItems.map((i) => i.sport)),
       channels: tv.map((t) => t.name),

@@ -17,19 +17,45 @@ export const PLATFORMS = [
   { slug: "espn", name: "ESPN", kind: "SPORTS", homeUrl: "https://www.espn.com.ar", searchUrlTemplate: null, color: "#D50A0A", sortOrder: 80 },
   { slug: "tyc-sports", name: "TyC Sports", kind: "SPORTS", homeUrl: "https://www.tycsports.com", searchUrlTemplate: null, color: "#E4002B", sortOrder: 90 },
   { slug: "dsports", name: "DSports", kind: "SPORTS", homeUrl: "https://www.directvgo.com", searchUrlTemplate: null, color: "#00A3E0", sortOrder: 100 },
+  { slug: "flow", name: "Flow", kind: "TV", homeUrl: "https://www.flow.com.ar", searchUrlTemplate: null, color: "#00C2C7", sortOrder: 105 },
   { slug: "f1-tv", name: "F1 TV", kind: "SPORTS", homeUrl: "https://f1tv.formula1.com", searchUrlTemplate: null, color: "#E10600", sortOrder: 110 },
   { slug: "nba-league-pass", name: "NBA League Pass", kind: "SPORTS", homeUrl: "https://www.nba.com/watch", searchUrlTemplate: null, color: "#1D428A", sortOrder: 120 },
 ] as const;
 
-export const DEFAULT_SUBSCRIPTIONS = ["netflix", "disney-plus", "prime-video", "hbo-max", "youtube", "espn"];
+export const DEFAULT_SUBSCRIPTIONS = ["netflix", "disney-plus", "prime-video", "hbo-max", "youtube", "espn", "flow"];
 
-/** `externalName` = nombre del deporte en el proveedor de datos deportivos. */
+/**
+ * Canales de la agenda deportiva (slug de Olé) → plataforma (slug de PLATFORMS).
+ * Se aplican solo cuando la sync detecta un canal por primera vez; después se
+ * editan en el backoffice (Deportes → Canales de la agenda) y no se pisan.
+ */
+export const DEFAULT_CHANNEL_MAPPINGS: Record<string, string> = {
+  "disney-premium": "disney-plus",
+  espn: "flow",
+  "espn-2": "flow",
+  "espn-3": "flow",
+  "espn-premium": "flow",
+  "espn-": "flow", // "ESPN +" en Olé
+  "tnt-sports": "flow",
+  "117-flow": "flow",
+  "tyc-sports": "flow",
+  "tyc-sports-2": "flow",
+  dsports: "flow",
+  "dsports-2": "flow",
+  "dsports-": "flow", // "DSports +" en Olé
+};
+
+/**
+ * El `slug` coincide con la sección de la agenda de Olé (eventos-argentina/{slug}).
+ * Si Olé trae un deporte que no está acá, la sync lo crea solo.
+ */
 export const SPORTS = [
-  { slug: "futbol", name: "Fútbol", externalName: "Soccer", icon: "⚽", sortOrder: 10 },
-  { slug: "tenis", name: "Tenis", externalName: "Tennis", icon: "🎾", sortOrder: 20 },
-  { slug: "basquet", name: "Básquet", externalName: "Basketball", icon: "🏀", sortOrder: 30 },
-  { slug: "automovilismo", name: "Automovilismo", externalName: "Motorsport", icon: "🏁", sortOrder: 40 },
+  { slug: "futbol", name: "Fútbol", externalName: "Fútbol", icon: "⚽", sortOrder: 10 },
+  { slug: "tenis", name: "Tenis", externalName: "Tenis", icon: "🎾", sortOrder: 20 },
+  { slug: "basquet", name: "Básquet", externalName: "Básquet", icon: "🏀", sortOrder: 30 },
+  { slug: "automovilismo", name: "Automovilismo", externalName: "Automovilismo", icon: "🏁", sortOrder: 40 },
   { slug: "rugby", name: "Rugby", externalName: "Rugby", icon: "🏉", sortOrder: 50 },
+  { slug: "voley", name: "Vóley", externalName: "Vóley", icon: "🏐", sortOrder: 60 },
 ] as const;
 
 export const DEFAULT_FOLLOWED_SPORTS = ["futbol", "tenis", "basquet", "automovilismo"];

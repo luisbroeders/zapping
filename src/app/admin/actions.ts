@@ -11,6 +11,7 @@ import {
   listItems,
   platforms,
   preferences,
+  sportChannelMappings,
   subscriptions,
   titles,
   tvChannels,
@@ -255,6 +256,30 @@ export async function deleteFollowAction(fd: FormData) {
   const s = await requireAdmin();
   await db.delete(followedSports).where(and(eq(followedSports.id, String(fd.get("id"))), eq(followedSports.userId, s.sub)));
   back("/admin/deportes", "Seguimiento eliminado");
+}
+
+/** Canal de la agenda deportiva → plataforma. Vacío = sin plataforma (se muestra el nombre, sin botón). */
+export async function updateChannelMappingAction(fd: FormData) {
+  await requireAdmin();
+  const data = parse(
+    z.object({
+      id: z.string().min(1),
+      platformId: z.string().transform((v) => v || null),
+    }),
+    fd,
+    "/admin/deportes",
+  );
+  if (data.platformId) {
+    const [p] = await db.select({ id: platforms.id }).from(platforms).where(eq(platforms.id, data.platformId));
+    if (!p) back("/admin/deportes", "Esa plataforma no existe", true);
+  }
+  const [row] = await db
+    .update(sportChannelMappings)
+    .set({ platformId: data.platformId })
+    .where(eq(sportChannelMappings.id, data.id))
+    .returning({ name: sportChannelMappings.channelName });
+  if (!row) back("/admin/deportes", "Ese canal no existe", true);
+  back("/admin/deportes", `Canal "${row.name}" actualizado`);
 }
 
 // ───────────────────────── YouTube ─────────────────────────

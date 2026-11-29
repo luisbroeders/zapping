@@ -112,7 +112,7 @@ export function Landing({ feed, isAdmin }: { feed: Feed; isAdmin: boolean }) {
     () => (i: FeedItem) =>
       kinds.includes(i.kind) &&
       (!query || [i.title, i.subtitle, i.description, i.channel, i.category].some((s) => s?.toLowerCase().includes(query))) &&
-      (!platform || i.platform?.slug === platform) &&
+      (!platform || i.platform?.slug === platform || Boolean(i.platforms?.some((fp) => fp.slug === platform))) &&
       (!genre || i.genres?.includes(genre)) &&
       (!sport || i.sport === sport) &&
       STATUS_MATCH[status](i),
@@ -352,6 +352,10 @@ export function Landing({ feed, isAdmin }: { feed: Feed; isAdmin: boolean }) {
           . Datos de disponibilidad de{" "}
           <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" className="underline">
             JustWatch
+          </a>
+          . Agenda deportiva de{" "}
+          <a href="https://www.ole.com.ar/agenda-deportiva" target="_blank" rel="noopener noreferrer" className="underline">
+            Olé
           </a>
           . Videos vía YouTube API Services. Región de catálogo: {feed.region}.
         </p>

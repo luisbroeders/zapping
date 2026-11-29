@@ -1,27 +1,28 @@
 import "server-only";
-import { and, eq, isNotNull, lt, ne, desc, gte, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, ne, desc, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   availabilities,
-  followedSports,
   listItems,
   platforms,
+  sportChannelMappings,
   sportEvents,
   sports,
   subscriptions,
   titles,
   tvPrograms,
-  userSports,
   youtubeChannels,
   youtubeVideos,
+  type DataSource,
   type IntegrationHealth,
 } from "@/db/schema";
 import { env, integrationConfig } from "@/lib/env";
 import { getOwner } from "@/lib/owner";
-import { dateKey, dayRange } from "@/lib/time";
+import { dateKey } from "@/lib/time";
 import { recordRun, SOURCES, type SourceId } from "@/lib/integrations/status";
 import { generateDemoSports, generateDemoTitles, generateDemoTv, generateDemoYouTube } from "@/lib/demo/generate";
-import { activeSportsProvider, type NormalizedSportEvent } from "@/lib/integrations/sports";
+import { activeSportsProvider, type ProviderChannel } from "@/lib/integrations/sports";
+import { DEFAULT_CHANNEL_MAPPINGS, PLATFORMS } from "@/lib/demo/catalog";
 import * as yt from "@/lib/integrations/youtube";
 import * as tmdb from "@/lib/integrations/tmdb";
 import * as jw from "@/lib/integrations/justwatch";
@@ -82,29 +83,15 @@ async function requireOwner() {
 // ───────────────────────── Deportes ─────────────────────────
 
 async function syncSports(): Promise<JobResult> {
-  const owner = await requireOwner();
   const provider = activeSportsProvider();
   if (!provider) {
     if (!env().DEMO_MODE) return { health: "DISABLED", items: 0 };
     return { health: "DEMO", items: await generateDemoSports() };
   }
 
-  const mySports = await db
-    .select({ id: sports.id, slug: sports.slug, externalName: sports.externalName })
-    .from(userSports)
-    .innerJoin(sports, eq(userSports.sportId, sports.id))
-    .where(eq(userSports.userId, owner.id));
-  const follows = await db.select().from(followedSports).where(eq(followedSports.userId, owner.id));
-  if (!mySports.length || !follows.length) {
-    return { health: "OK", items: 0, error: "No hay deportes ni competencias seguidas configuradas" };
-  }
-
-  // Un día local de Argentina cruza dos fechas UTC: pedimos hoy, mañana y pasado (UTC).
-  const { start } = dayRange(new Date(), env().APP_TIMEZONE);
-  const dates = [0, 1, 2].map((i) => dateKey(new Date(start.getTime() + i * 86_400_000), "UTC"));
-  const events: NormalizedSportEvent[] = [];
+  let fetched: Awaited<ReturnType<typeof provider.fetchEvents>>;
   try {
-    for (const d of dates) events.push(...(await provider.fetchDay(d, mySports)));
+    fetched = await provider.fetchEvents();
   } catch (err) {
     // Si la fuente falla y no hay datos reales guardados, mostramos ejemplos para no dejar la sección vacía.
     const real = await db.select({ id: sportEvents.id }).from(sportEvents).where(ne(sportEvents.source, "DEMO")).limit(1);
@@ -114,29 +101,25 @@ async function syncSports(): Promise<JobResult> {
     }
     throw err;
   }
+  const { events, stale } = fetched;
 
-  const sportIdBySlug = Object.fromEntries(mySports.map((s) => [s.slug, s.id]));
-  const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
+  // Deportes: se crean los que el proveedor trae y no están en la tabla (se pueden seguir desde el backoffice).
+  const sportIdBySlug = new Map((await db.select({ id: sports.id, slug: sports.slug }).from(sports)).map((s) => [s.slug, s.id]));
+  const missingSports = new Map(events.filter((e) => !sportIdBySlug.has(e.sportSlug)).map((e) => [e.sportSlug, e.sportName]));
+  if (missingSports.size) {
+    await db
+      .insert(sports)
+      .values([...missingSports].map(([slug, name]) => ({ slug, name, externalName: name, sortOrder: 200 })))
+      .onConflictDoNothing({ target: sports.slug });
+    for (const s of await db.select({ id: sports.id, slug: sports.slug }).from(sports)) sportIdBySlug.set(s.slug, s.id);
+  }
+
+  await upsertChannelMappings(provider.source, events.flatMap((e) => e.channels));
 
   let items = 0;
   for (const e of events) {
-    const sportId = sportIdBySlug[e.sportSlug];
-    const forSport = follows.filter((f) => f.sportId === sportId);
-    const team = forSport.find(
-      (f) =>
-        f.type === "TEAM" &&
-        ((f.externalId && (f.externalId === e.homeExternalId || f.externalId === e.awayExternalId)) ||
-          norm(f.name) === norm(e.homeName) ||
-          norm(f.name) === norm(e.awayName)),
-    );
-    const comp = forSport.find(
-      (f) =>
-        f.type === "COMPETITION" &&
-        ((f.externalId && f.externalId === e.competitionExternalId) || norm(f.name) === norm(e.competition)),
-    );
-    const match = team ?? comp;
-    if (!match) continue;
-
+    const sportId = sportIdBySlug.get(e.sportSlug);
+    if (!sportId) continue;
     const values = {
       source: e.source,
       externalId: e.externalId,
@@ -149,15 +132,16 @@ async function syncSports(): Promise<JobResult> {
       homeExternalId: e.homeExternalId,
       awayExternalId: e.awayExternalId,
       startsAt: e.startsAt,
+      endsAt: e.endsAt,
       status: e.status,
       statusDetail: e.statusDetail,
       scoreHome: e.scoreHome,
       scoreAway: e.scoreAway,
       venue: e.venue,
-      broadcasters: e.broadcasters,
+      broadcasters: e.channels.map((c) => c.name),
+      channels: e.channels,
       imageUrl: e.imageUrl,
       description: e.description,
-      platformId: match.preferredPlatformId,
     };
     const { source: _s, externalId: _e, ...updatable } = values;
     await db
@@ -168,9 +152,33 @@ async function syncSports(): Promise<JobResult> {
   }
 
   // Con datos reales, sacamos los de ejemplo y limpiamos lo viejo.
-  await db.delete(sportEvents).where(eq(sportEvents.source, "DEMO"));
+  if (items) await db.delete(sportEvents).where(eq(sportEvents.source, "DEMO"));
   await db.delete(sportEvents).where(lt(sportEvents.startsAt, new Date(Date.now() - 3 * 86_400_000)));
-  return { health: "OK", items };
+  return { health: "OK", items, error: stale ? "La fuente no respondió: se usan los últimos datos guardados" : null };
+}
+
+/**
+ * Da de alta los canales nuevos en sport_channel_mappings. A un canal que se ve
+ * por primera vez se le asigna la plataforma de DEFAULT_CHANNEL_MAPPINGS (si la
+ * hay); los existentes solo actualizan el nombre, así no se pisa lo editado en el backoffice.
+ */
+async function upsertChannelMappings(source: DataSource, channels: ProviderChannel[]) {
+  const unique = new Map(channels.map((c) => [c.slug, c.name]));
+  if (!unique.size) return;
+
+  // Las plataformas de los mapeos por defecto (p. ej. Flow) pueden no existir en bases anteriores al catálogo actual.
+  const neededSlugs = new Set(Object.values(DEFAULT_CHANNEL_MAPPINGS));
+  const toCreate = PLATFORMS.filter((p) => neededSlugs.has(p.slug));
+  if (toCreate.length) await db.insert(platforms).values(toCreate.map((p) => ({ ...p }))).onConflictDoNothing({ target: platforms.slug });
+  const platformIdBySlug = new Map((await db.select({ id: platforms.id, slug: platforms.slug }).from(platforms)).map((p) => [p.slug, p.id]));
+
+  for (const [slug, name] of unique) {
+    const defaultPlatform = DEFAULT_CHANNEL_MAPPINGS[slug];
+    await db
+      .insert(sportChannelMappings)
+      .values({ source, channelSlug: slug, channelName: name, platformId: defaultPlatform ? (platformIdBySlug.get(defaultPlatform) ?? null) : null })
+      .onConflictDoUpdate({ target: [sportChannelMappings.source, sportChannelMappings.channelSlug], set: { channelName: name } });
+  }
 }
 
 // ───────────────────────── YouTube ─────────────────────────
@@ -193,6 +201,7 @@ async function syncYouTube(): Promise<JobResult> {
   const hasKey = integrationConfig().youtube;
   const errors: string[] = [];
   let items = 0;
+  const fetchedIds = new Set<string>();
   for (const ch of channels) {
     try {
       let videos: yt.YtVideo[];
@@ -220,25 +229,12 @@ async function syncYouTube(): Promise<JobResult> {
       }
 
       for (const v of videos) {
-        const values = {
-          id: v.videoId,
-          channelRefId: ch.id,
-          title: v.title,
-          description: v.description.slice(0, 1000),
-          thumbnailUrl: v.thumbnailUrl,
-          publishedAt: v.publishedAt,
-          durationSec: v.durationSec,
-          liveStatus: v.liveStatus,
-          scheduledStart: v.scheduledStart,
-          actualStart: v.actualStart,
-          actualEnd: v.actualEnd,
-          concurrentViewers: v.concurrentViewers,
-          source,
-        };
+        const values = ytVideoValues(v, ch.id, source);
         const { id: _id, ...set } = values;
         // RSS no informa estado de live ni duración: no pisamos lo que haya traído la API.
         const safeSet = source === "YOUTUBE_RSS" ? { title: set.title, thumbnailUrl: set.thumbnailUrl } : set;
         await db.insert(youtubeVideos).values(values).onConflictDoUpdate({ target: youtubeVideos.id, set: safeSet });
+        fetchedIds.add(v.videoId);
         items++;
       }
       await db.update(youtubeChannels).set({ lastSyncedAt: new Date() }).where(eq(youtubeChannels.id, ch.id));
@@ -246,6 +242,17 @@ async function syncYouTube(): Promise<JobResult> {
       errors.push(`${ch.title}: ${(err as Error).message}`);
     }
   }
+  // Lives y próximos que ya no están entre los últimos videos del canal: si no se
+  // vuelven a consultar, quedan "en vivo" para siempre (los canales que suben
+  // mucho los sacan del top 12 en pocas horas). Se piden por ID (1 unidad cada 50).
+  if (hasKey) {
+    try {
+      items += await refreshStaleLives(channels.map((c) => c.id), fetchedIds);
+    } catch (err) {
+      errors.push(`Revisión de lives anteriores: ${(err as Error).message}`);
+    }
+  }
+
   // Retener solo los últimos 30 días
   await db.delete(youtubeVideos).where(lt(youtubeVideos.publishedAt, new Date(Date.now() - 30 * 86_400_000)));
 
@@ -258,6 +265,55 @@ async function syncYouTube(): Promise<JobResult> {
       .join(" | ")
       .slice(0, 500) || null,
   };
+}
+
+function ytVideoValues(v: yt.YtVideo, channelRefId: string, source: "YOUTUBE" | "YOUTUBE_RSS") {
+  return {
+    id: v.videoId,
+    channelRefId,
+    title: v.title,
+    description: v.description.slice(0, 1000),
+    thumbnailUrl: v.thumbnailUrl,
+    publishedAt: v.publishedAt,
+    durationSec: v.durationSec,
+    liveStatus: v.liveStatus,
+    scheduledStart: v.scheduledStart,
+    actualStart: v.actualStart,
+    actualEnd: v.actualEnd,
+    concurrentViewers: v.concurrentViewers,
+    source,
+  };
+}
+
+/**
+ * Vuelve a consultar los videos guardados como LIVE/UPCOMING que no vinieron en
+ * esta corrida. Actualiza su estado (p. ej. a COMPLETED) y borra los que YouTube
+ * ya no devuelve (eliminados o privados: el enlace no funcionaría).
+ */
+async function refreshStaleLives(channelRefIds: string[], fetchedIds: Set<string>) {
+  if (!channelRefIds.length) return 0;
+  const stale = (
+    await db
+      .select({ id: youtubeVideos.id, channelRefId: youtubeVideos.channelRefId })
+      .from(youtubeVideos)
+      .where(and(inArray(youtubeVideos.liveStatus, ["LIVE", "UPCOMING"]), inArray(youtubeVideos.channelRefId, channelRefIds)))
+  ).filter((v) => !fetchedIds.has(v.id));
+  if (!stale.length) return 0;
+
+  const details = await yt.videoDetails(stale.map((v) => v.id));
+  const found = new Map(details.map((d) => [d.videoId, d]));
+  let updated = 0;
+  for (const v of stale) {
+    const d = found.get(v.id);
+    if (!d) {
+      await db.delete(youtubeVideos).where(eq(youtubeVideos.id, v.id));
+      continue;
+    }
+    const { id: _id, ...set } = ytVideoValues(d, v.channelRefId, "YOUTUBE");
+    await db.update(youtubeVideos).set(set).where(eq(youtubeVideos.id, v.id));
+    updated++;
+  }
+  return updated;
 }
 
 // ───────────────────────── TMDB ─────────────────────────

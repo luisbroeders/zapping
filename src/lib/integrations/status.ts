@@ -7,7 +7,7 @@ export const SOURCES = ["sports", "youtube", "tmdb", "availability", "tv"] as co
 export type SourceId = (typeof SOURCES)[number];
 
 export const SOURCE_LABELS: Record<SourceId, string> = {
-  sports: "Deportes",
+  sports: "Deportes (Olé)",
   youtube: "YouTube Data API",
   tmdb: "TMDB (catálogo y series)",
   availability: "Disponibilidad (TMDB / JustWatch)",

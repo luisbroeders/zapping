@@ -42,6 +42,8 @@ function Placeholder({ item, poster }: { item: FeedItem; poster: boolean }) {
 
 export function Card({ item, layout }: { item: FeedItem; layout: "landscape" | "poster" }) {
   const poster = layout === "poster";
+  const ctas = item.ctas ?? (item.cta ? [item.cta] : []);
+  const channelNames = item.channelNames ?? [];
   const Wrapper = item.cta ? "a" : "div";
   const linkProps = item.cta
     ? { href: item.cta.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `${item.cta.label}: ${item.title}` }
@@ -95,22 +97,32 @@ export function Card({ item, layout }: { item: FeedItem; layout: "landscape" | "
           <p className="mt-1 text-xs text-muted tabular">{item.meta.join(", ")}</p>
         )}
         <div className="mt-auto pt-2.5">
-          {item.cta ? (
-            <a
-              href={item.cta.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-accent hover:text-accent"
-            >
-              {item.cta.label}
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-                <path d="M7 17 17 7M9 7h8v8" />
-              </svg>
-              <span className="sr-only">(se abre en una pestaña nueva)</span>
-            </a>
-          ) : (
-            <span className="text-sm text-muted">Sin enlace de transmisión confirmado</span>
+          {ctas.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {ctas.map((c) => (
+                <a
+                  key={c.url + c.label}
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-accent hover:text-accent"
+                >
+                  {c.label}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+                    <path d="M7 17 17 7M9 7h8v8" />
+                  </svg>
+                  <span className="sr-only">(se abre en una pestaña nueva)</span>
+                </a>
+              ))}
+            </div>
           )}
+          {channelNames.length > 0 && (
+            <p className={`text-sm text-muted ${ctas.length ? "mt-1.5" : ""}`}>
+              {ctas.length ? "También en " : "Por "}
+              {channelNames.join(", ")}
+            </p>
+          )}
+          {!ctas.length && !channelNames.length && <span className="text-sm text-muted">Sin enlace de transmisión confirmado</span>}
         </div>
       </div>
     </article>

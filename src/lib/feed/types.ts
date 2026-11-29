@@ -42,7 +42,14 @@ export interface FeedItem {
   score?: string | null;
   /** 0..1 para programas de TV en curso */
   progress?: number | null;
+  /** Botón principal (el primero de `ctas` cuando hay varios). */
   cta: { label: string; url: string } | null;
+  /** Todos los botones "Ver en …" (p. ej. un partido que se ve por Disney+ y por Flow). */
+  ctas?: { label: string; url: string }[];
+  /** Plataformas por las que se puede ver (para filtrar); `platform` es la principal. */
+  platforms?: FeedPlatform[];
+  /** Canales sin plataforma asignada: se muestran solo con el nombre, sin botón. */
+  channelNames?: string[];
   isDemo: boolean;
   followed?: boolean;
   rank: number;
